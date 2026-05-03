@@ -1,0 +1,180 @@
+# Compliance Matrix
+
+This is the **obligation → site behavior** map. Each row connects an external requirement (federal/state law, UC policy, the club's own constitution, accessibility standards) to the file or route in `apps/web/` that satisfies it. The point is to make a future audit fast — "did we satisfy obligation X?" should be answerable by reading this table, not by re-deriving it from git history.
+
+When you add a compliance-shaped feature (a new legal route, a retention rule, an accessibility gate, an audit trail), update the relevant row here. When you change one of the source documents (a constitutional amendment, a UC policy revision, a new state law), revisit every row that cites it.
+
+## Source documents
+
+| Code | Document |
+| --- | --- |
+| `R40-03-01` | UC Rule 40-03-01 / Policy 1.13.1 — registered student organizations and use of UC marks. See [UC Trademark and Licensing for RSOs](./UC%20Trademark%20and%20Licensing%20for%20RSOs.md). |
+| `SUBBRAND` | Subset of `R40-03-01` — sub-brand disambiguation (UCMC ≠ UC Health, etc.) |
+| `OH-SB1` | Ohio SB 1 (2025) — Advance Ohio Higher Education Act |
+| `CL` | Collin's Law (Ohio) — anti-hazing |
+| `OH-SB29` | Ohio SB 29 — student data privacy in K-12, referenced for posture |
+| `FERPA` | Family Educational Rights and Privacy Act (federal) |
+| `EIT921` | UC EIT Accessibility Policy 9.2.1 — WCAG 2.1 AA on official surfaces |
+| `CAMPUS` | Federal CAMPUS Act (effective 7/29/2025) |
+| `TRAVEL` | UC Student Travel Policy 1.10.2 |
+| `WAIVER` | UCMC Constitution Article VI §6.4 — waiver of liability as condition of membership |
+| `ANTIHAZE` | UCMC Constitution Article XII — anti-hazing stance |
+| `MEMOPEN` | UCMC Constitution Article III §3.2 — open membership eligibility |
+| `ROSTER` | UC RSO Handbook — CampusLINK as canonical roster authority |
+| `BYLAW1.3` | UCMC Bylaws §1.3 — Treasurer's custody of paper waivers + medical info |
+| `CSA` | Federal Clery Act — Campus Security Authority obligations |
+
+Files are linked relative to repo root unless noted otherwise.
+
+---
+
+## Public-facing disclosures
+
+### `R40-03-01` — Registration disclaimer on every page using the UC name
+**Obligation:** every page of an RSO's website that uses the University name must carry the verbatim Rule 40-03-01 disclaimer in Arial or Times New Roman.
+
+**Implementation:** rendered by the `<RegistrationDisclaimer />` component in [`apps/web/src/components/layouts/app-layout.tsx`](../apps/web/src/components/layouts/app-layout.tsx) — appears in the footer of every authenticated and unauthenticated page. Text comes from the `REGISTRATION_DISCLAIMER` constant in [`apps/web/src/config/legal.ts`](../apps/web/src/config/legal.ts). Font is forced via inline `style={{ fontFamily: 'Arial, "Helvetica Neue", sans-serif' }}` to survive Tailwind class purging.
+
+A standalone `/disclaimer` route renders the same text on its own page.
+
+### `SUBBRAND` — UCMC vs. UC Health disambiguation
+**Obligation:** if the sub-brand could be confused with another UC entity, disambiguate.
+
+**Implementation:** `SUBBRAND_DISAMBIGUATION` constant in `legal.ts`, rendered in the same footer block as the registration disclaimer and on `/disclaimer`.
+
+### `OH-SB1` + `CAMPUS` + UCMC Const Art XII — Non-discrimination
+**Obligation:** mirror UC's Notice of Non-Discrimination (protected categories), Ohio SB 1 (2025), and the federal CAMPUS Act (EO 2022-06D antisemitism definition).
+
+**Implementation:** [`/nondiscrimination`](../apps/web/src/routes/nondiscrimination.tsx). Body comes from `NON_DISCRIMINATION_BODY` in `legal.ts`. Linked from the footer's "Legal" nav.
+
+### `CL` + UCMC Const Art XII — Anti-hazing
+**Obligation:** UC's hazing policy + Maxient report form + Ohio anonymous tip line must be reachable; UCMC must affirm its own anti-hazing stance.
+
+**Implementation:** [`/anti-hazing`](../apps/web/src/routes/anti-hazing.tsx). Body comes from `ANTI_HAZING_BODY` in `legal.ts`. Linked from the footer.
+
+### UCMC Const Art III §3.2 — Open membership
+**Obligation:** state eligibility (open to any UC student), dues, and the verification-not-gatekeeping framing of the approval queue.
+
+**Implementation:** [`/membership`](../apps/web/src/routes/membership.tsx). Body in `legal.ts`.
+
+---
+
+## Waiver flow (`WAIVER`, `BYLAW1.3`)
+
+### Constitutional requirement
+Article VI §6.4 makes a signed waiver of liability a **condition of membership** — UCMC is a high-risk-activity club and the waiver is the legal artifact that survives an injury incident. Bylaw §1.3 keeps medical info / emergency-contact custody with the Treasurer **off-platform**.
+
+### Implementation
+Paper-in-hand model — chosen specifically so medical PII never touches Cloudflare:
+
+1. The canonical PDF lives at [`apps/web/public/legal/ucmc-waiver-v1.pdf`](../apps/web/public/legal/ucmc-waiver-v1.pdf) and is served as a static asset. Filename version-pinned via `WAIVER_PDF_PATH` and `WAIVER_VERSION` in `legal.ts`.
+2. [`/waiver`](../apps/web/src/routes/waiver.tsx) renders the transcribed waiver text (accessible reference copy — PDFs alone fail WCAG) plus a "Download blank waiver PDF" button and printing instructions.
+3. The member prints, signs, and physically hands the paper to an officer.
+4. The Treasurer or President opens [`/members/waivers`](../apps/web/src/routes/members.waivers.tsx) and marks the member attested for the current academic cycle. Permission gate: `waivers:verify`, granted by [migration `0016_officer_roles_seed.sql`](../apps/web/drizzle/migrations/0016_officer_roles_seed.sql) to seeded officer roles `role_president` and `role_treasurer`.
+5. The attestation row in `waiver_attestations` is non-PII metadata: `(userId, cycle, version, attestedAt, attestedBy)`. No medical info, no signature image, no R2 object.
+6. The `requireCurrentWaiver` guard in [`apps/web/src/features/auth/guards.ts`](../apps/web/src/features/auth/guards.ts) requires a non-revoked row matching `(userId, currentWaiverCycle(), WAIVER_VERSION)` — bumping `WAIVER_VERSION` invalidates every existing attestation.
+
+### Cycle convention
+Annual, fall-semester rollover. [`apps/web/src/config/waiver-cycle.ts`](../apps/web/src/config/waiver-cycle.ts) is the only place that should compute the current cycle (`"YYYY-YY"`). Rollover date is **August 15** of each calendar year.
+
+---
+
+## Identity & roster (`ROSTER`, `FERPA`)
+
+### M-numbers are not collected
+The site **never** collects UC's student/staff ID number — schema, registration form, exports, admin tooling. Removed from schema in [migration `0010_drop_m_number.sql`](../apps/web/drizzle/migrations/0010_drop_m_number.sql) (numbering for illustration; verify against the canonical migration log).
+
+This avoids a FERPA-adjacent edge case (UC student records implications) and is stated plainly on `/privacy`. Privacy section lives in `PRIVACY_BODY` in `legal.ts`.
+
+### CampusLINK is canonical
+The site is **additive**, not the canonical roster. The Treasurer maintains the canonical UCMC roster on CampusLINK per Bylaw §1.3. Stated on [`/about`](../apps/web/src/routes/about.tsx).
+
+---
+
+## Privacy posture (`FERPA`-aware, plus CCPA-style operational hygiene)
+
+### Self-serve data export
+Promise: members can download a JSON copy of everything we have on them.
+
+**Implementation:** `exportMyDataAction` in [`apps/web/src/features/auth/server/magic-link-actions.server.ts`](../apps/web/src/features/auth/server/magic-link-actions.server.ts), HTTP envelope at [`apps/web/src/routes/api/account.export.ts`](../apps/web/src/routes/api/account.export.ts). Includes user, profile, emergency contacts, role memberships, session metadata, waiver-attestation history. **Excludes** passkey credentials and magic-link token hashes — dumping authenticator material makes account-takeover scenarios worse.
+
+### Self-serve hard delete
+Promise: members can immediately delete their account; the deletion is irreversible.
+
+**Implementation:** `deleteMyAccountAction` (same module). Cascades through profile/sessions/passkeys/role assignments/emergency contacts/waiver attestations via FK. Avatars in R2 deleted explicitly. Authored announcements remain (anonymized via `createdBy` SET NULL) so the timeline doesn't tear. Self-protection: refuses to delete the only remaining `system_admin` (must promote a successor first).
+
+UI lives on [`/account/security`](../apps/web/src/routes/account.security.tsx) — confirmation dialog requires re-typing the email on file.
+
+### Automated retention
+Promise: rejected registrations purged after 30 days, deactivated accounts after 12 months, revoked waiver attestations after 90 days, orphan R2 objects reconciled daily.
+
+**Implementation:** Cloudflare cron trigger (`0 8 * * *` UTC = 03:00 EST / 04:00 EDT) in [`apps/web/wrangler.jsonc`](../apps/web/wrangler.jsonc) → custom worker entry [`apps/web/src/server-entry.ts`](../apps/web/src/server-entry.ts) → [`apps/web/src/server/cron/retention.server.ts`](../apps/web/src/server/cron/retention.server.ts). The R2 orphan sweep has a 5-minute upload-race age guard so an in-flight avatar upload can't be clipped. Pre-migration NULL timestamps are skipped so historical state isn't auto-purged retroactively.
+
+### Privacy notice
+[`/privacy`](../apps/web/src/routes/privacy.tsx) (body in `PRIVACY_BODY` in `legal.ts`) inventories exactly what's collected, names every processor (Cloudflare, Resend), states what's *not* collected (M-numbers, medical info, payments), lists retention windows that match the cron, documents the deletion path, and lists every cookie set.
+
+---
+
+## Security headers (defense-in-depth)
+
+[`apps/web/src/server/headers.server.ts`](../apps/web/src/server/headers.server.ts) middleware sets:
+- `Content-Security-Policy` (currently enforced; Turnstile + Cloudflare frame allowed)
+- `Strict-Transport-Security: max-age=31536000; includeSubDomains; preload`
+- `X-Frame-Options: DENY`
+- `X-Content-Type-Options: nosniff`
+- `Referrer-Policy: strict-origin-when-cross-origin`
+- `Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()`
+
+---
+
+## Accessibility (`EIT921`)
+
+### Static lint gate
+[`apps/web/eslint.config.js`](../apps/web/eslint.config.js) wires `eslint-plugin-jsx-a11y` with a curated rule set at error level (alt-text, label-has-associated-control, no-noninteractive-element-interactions, role-has-required-aria-props, etc.). Curated rather than the plugin's full recommended config so a plugin upgrade can't silently widen the gate.
+
+### Runtime gate
+[`apps/web/e2e/a11y.spec.ts`](../apps/web/e2e/a11y.spec.ts) runs axe-core against every public + auth-entry route on every PR via the `a11y` job in [`.github/workflows/web-ci.yml`](../.github/workflows/web-ci.yml). Fails on `serious` or `critical` violations under tags `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa`.
+
+### App-shell affordances
+- Skip link as the first focusable element on every page (`apps/web/src/components/layouts/app-layout.tsx`)
+- `<main id="main" tabIndex={-1}>` landmark wrapping route content
+- `<nav aria-label="Primary">` on the app header
+- Form fields wire `aria-describedby` to their description and error nodes via stable IDs (`apps/web/src/lib/form/fields.tsx`)
+
+---
+
+## RBAC + governance (Constitution Art IV / V / VI)
+
+### Role separation
+`system_admin` is the technical operator role (platform mechanics). Officer roles for **Treasurer**, **President**, and **Advisor** seeded by [`migration 0016_officer_roles_seed.sql`](../apps/web/drizzle/migrations/0016_officer_roles_seed.sql) handle constitutional duties. `system_admin` keeps every permission via the bypass at [`apps/web/src/server/auth/principal.server.ts`](../apps/web/src/server/auth/principal.server.ts), so a single human can hold both technical and officer roles without losing capability.
+
+Other elected officer roles in the constitution (Vice President, Secretary, Equipment Officer, Outings Officer) can be created at runtime through `/members/roles` when the website needs to gate something on them — no point seeding empty roles.
+
+### Permission map (today)
+- `roles:manage`, `roles:assign`, `members:view_private`, hard-delete, audit access — `system_admin`
+- `waivers:verify` — `system_admin`, `role_president`, `role_treasurer`
+- `registrations:approve` — `system_admin`, future approver roles
+- `members:manage` — `system_admin`
+
+---
+
+## Operational obligations (off-platform)
+
+These are **operator action items**, not engineering items. Tracked separately because they require human follow-through outside the codebase.
+
+| Obligation | Status |
+| --- | --- |
+| File CSI Name/Brand/Logo Use Requests (3 forms via GetInvolvedUC) for `R40-03-01` approval | **Pending** — must be filed with 30-day lead time before public launch |
+| UCMC waiver legal review | **Done** — UCMC has an approved waiver PDF; v1 placed |
+| Advisor CSA acknowledgment recorded in officer runbook | **Pending** |
+| Privacy contact alias (real reachable mailbox) | **Pending** — currently `ucmountaineering@gmail.com` placeholder |
+| Travel authorization workflow definition (`TRAVEL`) | **Pending** |
+
+---
+
+## What's NOT here yet (gaps to track)
+
+- **Audit log** (`CSA` paper trail). Constitutionally important — the retention cron now deletes user rows, so without an audit log there's no surviving record of who approved/rejected/deactivated a member that later auto-purged. Tracked in the Phase C roadmap.
+- **Officer runbook** (`CSA`, `TRAVEL`). The "what's automated vs. what stays manual" guide — filing CSI forms, Travel Authorization workflow, advisor's CSA reporting obligation. Tracked.
+- **Cookie inventory page section.** Privacy page already enumerates cookies; a dedicated `/privacy#cookies` anchor section is a Phase D nice-to-have.
+- **Privacy & threat model document.** A more thorough `.wiki/Privacy and Threat Model.md` with data flow diagrams. Tracked.
