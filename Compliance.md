@@ -103,7 +103,7 @@ Promise: members can immediately delete their account; the deletion is irreversi
 
 **Implementation:** `deleteMyAccountAction` (same module). Cascades through profile/sessions/passkeys/role assignments/emergency contacts/waiver attestations via FK. Avatars in R2 deleted explicitly. Authored announcements remain (anonymized via `createdBy` SET NULL) so the timeline doesn't tear. Self-protection: refuses to delete the only remaining `system_admin` (must promote a successor first).
 
-UI lives on [`/account/security`](../apps/web/src/routes/account.security.tsx) — confirmation dialog requires re-typing the email on file.
+UI lives on [`/my/account/security`](../apps/web/src/routes/my.account.security.tsx) — confirmation dialog requires re-typing the email on file.
 
 ### Automated retention
 Promise: rejected registrations purged after 30 days, deactivated accounts after 12 months, revoked waiver attestations after 90 days, orphan R2 objects reconciled daily.
