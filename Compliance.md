@@ -153,8 +153,7 @@ Other elected officer roles in the constitution (Vice President, Secretary, Equi
 ### Permission map (today)
 - `roles:manage`, `roles:assign`, `members:view_private`, hard-delete, audit access — `system_admin`
 - `waivers:verify` — `system_admin`, `role_president`, `role_treasurer`
-- `registrations:approve` — `system_admin`, future approver roles
-- `members:manage` — `system_admin`
+- `members:manage` — `system_admin`, future approver/officer roles. Gates the `/members/management` surface (pending approve/reject, unclaimed pre-add, rejected un-reject, deactivated reactivate)
 
 ---
 
