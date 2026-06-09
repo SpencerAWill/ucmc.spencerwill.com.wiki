@@ -133,7 +133,7 @@ Promise: rejected registrations purged after 30 days, deactivated accounts after
 [`apps/web/eslint.config.js`](../apps/web/eslint.config.js) wires `eslint-plugin-jsx-a11y` with a curated rule set at error level (alt-text, label-has-associated-control, no-noninteractive-element-interactions, role-has-required-aria-props, etc.). Curated rather than the plugin's full recommended config so a plugin upgrade can't silently widen the gate.
 
 ### Runtime gate
-[`apps/web/e2e/a11y.spec.ts`](../apps/web/e2e/a11y.spec.ts) runs axe-core against every public + auth-entry route on every PR via the `a11y` job in [`.github/workflows/web-ci.yml`](../.github/workflows/web-ci.yml). Fails on `serious` or `critical` violations under tags `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa`.
+[`apps/web/e2e/a11y.spec.ts`](../apps/web/e2e/a11y.spec.ts) runs axe-core against every public + auth-entry route on every PR via the `a11y` job in [`.github/workflows/ci.yml`](../.github/workflows/ci.yml). Fails on `serious` or `critical` violations under tags `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa`.
 
 ### App-shell affordances
 - Skip link as the first focusable element on every page (`apps/web/src/components/layouts/app-layout.tsx`)
