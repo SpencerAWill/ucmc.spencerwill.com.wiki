@@ -1,6 +1,6 @@
 # Compliance Matrix
 
-This is the **obligation → site behavior** map. Each row connects an external requirement (federal/state law, UC policy, the club's own constitution, accessibility standards) to the file or route in `apps/web/` that satisfies it. The point is to make a future audit fast — "did we satisfy obligation X?" should be answerable by reading this table, not by re-deriving it from git history.
+This is the **obligation → site behavior** map. Each row connects an external requirement (federal/state law, UC policy, the club's own constitution, accessibility standards) to the file or route in `apps/ucmc-web/` that satisfies it. The point is to make a future audit fast — "did we satisfy obligation X?" should be answerable by reading this table, not by re-deriving it from git history.
 
 When you add a compliance-shaped feature (a new legal route, a retention rule, an accessibility gate, an audit trail), update the relevant row here. When you change one of the source documents (a constitutional amendment, a UC policy revision, a new state law), revisit every row that cites it.
 
@@ -33,7 +33,7 @@ Files are linked relative to repo root unless noted otherwise.
 ### `R40-03-01` — Registration disclaimer on every page using the UC name
 **Obligation:** every page of an RSO's website that uses the University name must carry the verbatim Rule 40-03-01 disclaimer in Arial or Times New Roman.
 
-**Implementation:** rendered by the `<RegistrationDisclaimer />` component in [`apps/web/src/components/layouts/app-layout.tsx`](../apps/web/src/components/layouts/app-layout.tsx) — appears in the footer of every authenticated and unauthenticated page. Text comes from the `REGISTRATION_DISCLAIMER` constant in [`apps/web/src/config/legal.ts`](../apps/web/src/config/legal.ts). Font is forced via inline `style={{ fontFamily: 'Arial, "Helvetica Neue", sans-serif' }}` to survive Tailwind class purging.
+**Implementation:** rendered by the `<RegistrationDisclaimer />` component in [`apps/ucmc-web/src/components/layouts/app-layout.tsx`](https://github.com/SpencerAWill/ucmc.spencerwill.com/blob/main/apps/ucmc-web/src/components/layouts/app-layout.tsx) — appears in the footer of every authenticated and unauthenticated page. Text comes from the `REGISTRATION_DISCLAIMER` constant in [`apps/ucmc-web/src/config/legal.ts`](https://github.com/SpencerAWill/ucmc.spencerwill.com/blob/main/apps/ucmc-web/src/config/legal.ts). Font is forced via inline `style={{ fontFamily: 'Arial, "Helvetica Neue", sans-serif' }}` to survive Tailwind class purging.
 
 A standalone `/disclaimer` route renders the same text on its own page.
 
@@ -45,17 +45,17 @@ A standalone `/disclaimer` route renders the same text on its own page.
 ### `OH-SB1` + `CAMPUS` + UCMC Const Art XII — Non-discrimination
 **Obligation:** mirror UC's Notice of Non-Discrimination (protected categories), Ohio SB 1 (2025), and the federal CAMPUS Act (EO 2022-06D antisemitism definition).
 
-**Implementation:** [`/nondiscrimination`](../apps/web/src/routes/nondiscrimination.tsx). Body comes from `NON_DISCRIMINATION_BODY` in `legal.ts`. Linked from the footer's "Legal" nav.
+**Implementation:** [`/nondiscrimination`](https://github.com/SpencerAWill/ucmc.spencerwill.com/blob/main/apps/ucmc-web/src/routes/nondiscrimination.tsx). Body comes from `NON_DISCRIMINATION_BODY` in `legal.ts`. Linked from the footer's "Legal" nav.
 
 ### `CL` + UCMC Const Art XII — Anti-hazing
 **Obligation:** UC's hazing policy + Maxient report form + Ohio anonymous tip line must be reachable; UCMC must affirm its own anti-hazing stance.
 
-**Implementation:** [`/anti-hazing`](../apps/web/src/routes/anti-hazing.tsx). Body comes from `ANTI_HAZING_BODY` in `legal.ts`. Linked from the footer.
+**Implementation:** [`/anti-hazing`](https://github.com/SpencerAWill/ucmc.spencerwill.com/blob/main/apps/ucmc-web/src/routes/anti-hazing.tsx). Body comes from `ANTI_HAZING_BODY` in `legal.ts`. Linked from the footer.
 
 ### UCMC Const Art III §3.2 — Open membership
 **Obligation:** state eligibility (open to any UC student), dues, and the verification-not-gatekeeping framing of the approval queue.
 
-**Implementation:** [`/membership`](../apps/web/src/routes/membership.tsx). Body in `legal.ts`.
+**Implementation:** [`/membership`](https://github.com/SpencerAWill/ucmc.spencerwill.com/blob/main/apps/ucmc-web/src/routes/membership.tsx). Body in `legal.ts`.
 
 ---
 
@@ -67,27 +67,37 @@ Article VI §6.4 makes a signed waiver of liability a **condition of membership*
 ### Implementation
 Paper-in-hand model — chosen specifically so medical PII never touches Cloudflare:
 
-1. The canonical PDF lives at [`apps/web/public/legal/ucmc-waiver-v1.pdf`](../apps/web/public/legal/ucmc-waiver-v1.pdf) and is served as a static asset. Filename version-pinned via `WAIVER_PDF_PATH` and `WAIVER_VERSION` in `legal.ts`.
-2. [`/waiver`](../apps/web/src/routes/waiver.tsx) renders the transcribed waiver text (accessible reference copy — PDFs alone fail WCAG) plus a "Download blank waiver PDF" button and printing instructions.
+1. The canonical PDF lives at [`apps/ucmc-web/public/legal/ucmc-waiver-v1.pdf`](https://github.com/SpencerAWill/ucmc.spencerwill.com/blob/main/apps/ucmc-web/public/legal/ucmc-waiver-v1.pdf) and is served as a static asset. Filename version-pinned via `WAIVER_PDF_PATH` and `WAIVER_VERSION` in `legal.ts`.
+2. [`/waiver`](https://github.com/SpencerAWill/ucmc.spencerwill.com/blob/main/apps/ucmc-web/src/routes/waiver.tsx) renders the transcribed waiver text (accessible reference copy — PDFs alone fail WCAG) plus a "Download blank waiver PDF" button and printing instructions.
 3. The member prints, signs, and physically hands the paper to an officer.
-4. The Treasurer or President opens [`/members/waivers`](../apps/web/src/routes/members.waivers.tsx) and marks the member attested for the current academic cycle. Permission gate: `waivers:verify`, granted by [migration `0016_officer_roles_seed.sql`](../apps/web/drizzle/migrations/0016_officer_roles_seed.sql) to seeded officer roles `role_president` and `role_treasurer`.
+4. The Treasurer or President opens [`/members/waivers`](https://github.com/SpencerAWill/ucmc.spencerwill.com/blob/main/apps/ucmc-web/src/routes/members.waivers.tsx) and marks the member attested for the current club season. Permission gate: `waivers:verify`, granted by [migration `0016_officer_roles_seed.sql`](https://github.com/SpencerAWill/ucmc.spencerwill.com/blob/main/apps/ucmc-web/drizzle/migrations/0016_officer_roles_seed.sql) to seeded officer roles `role_president` and `role_treasurer`.
 5. The attestation row in `waiver_attestations` is non-PII metadata: `(userId, cycle, version, attestedAt, attestedBy)`. No medical info, no signature image, no R2 object.
-6. The `requireCurrentWaiver` guard in [`apps/web/src/features/auth/guards.ts`](../apps/web/src/features/auth/guards.ts) requires a non-revoked row matching `(userId, currentWaiverCycle(), WAIVER_VERSION)` — bumping `WAIVER_VERSION` invalidates every existing attestation.
+6. The `requireCurrentWaiver` guard in [`apps/ucmc-web/src/features/auth/guards.ts`](https://github.com/SpencerAWill/ucmc.spencerwill.com/blob/main/apps/ucmc-web/src/features/auth/guards.ts) requires a non-revoked row matching `(userId, currentSeason(), WAIVER_VERSION)` — bumping `WAIVER_VERSION` invalidates every existing attestation.
 
 ### Cycle convention
-Annual, fall-semester rollover. [`apps/web/src/config/waiver-cycle.ts`](../apps/web/src/config/waiver-cycle.ts) is the only place that should compute the current cycle (`"YYYY-YY"`). Rollover date is **August 15** of each calendar year.
+Annual. [`src/config/club-season.ts`](https://github.com/SpencerAWill/ucmc.spencerwill.com/blob/main/apps/ucmc-web/src/config/club-season.ts) is the only place that should compute the current season (`"YYYY-YY"`).
+
+**The waiver term is the club season: Aug 1 → Jul 31, Cincinnati-local.** A member attested for season `"2025-26"` is covered from Aug 1 2025 through Jul 31 2026, and signing mid-season covers the whole season — `attestWaiver` stamps the season at attest time, so someone back from a fall co-op who signs in January gets the season that opened the previous August.
+
+**There is no grace window.** Collection is continuous — paper can be handed to an officer any day of the year — so there is no collection period for grace to bridge, and the club runs trips in early August, which a grace window would let ride on the previous season's waiver.
+
+Constitution Article VI §6.4 makes the signed waiver a condition of membership but sets **no term**, so the annual re-collection cadence is club operating policy, stricter than what the constitution requires.
+
+> **History.** The boundary was **Aug 21** until Oct 2026 — a fake-precise proxy for UC's first day of classes, a date that moves every year. It was moved to Aug 1 in [#266](https://github.com/SpencerAWill/ucmc.spencerwill.com/issues/266): classes start in the last week of August, but club trips go out earlier in the month, so the season has to open before the semester does. This page previously said **August 15**, which was never the value in the code.
+
+**Do not confuse the season with the officer term.** Bylaws §2.1 and §2.4 elect officers at the tenth meeting of Spring Semester and seat them "during the first week of the Summer Semester," for a one-year term — roughly May → May. `historical_officers.school_year` uses the same `"YYYY-YY"` label format as the season but denotes that different window.
 
 ---
 
 ## Identity & roster (`ROSTER`, `FERPA`)
 
 ### M-numbers are not collected
-The site **never** collects UC's student/staff ID number — schema, registration form, exports, admin tooling. Removed from schema in [migration `0010_drop_m_number.sql`](../apps/web/drizzle/migrations/0010_drop_m_number.sql) (numbering for illustration; verify against the canonical migration log).
+The site **never** collects UC's student/staff ID number — schema, registration form, exports, admin tooling. Removed from schema in [migration `0013_drop_m_number.sql`](https://github.com/SpencerAWill/ucmc.spencerwill.com/blob/main/apps/ucmc-web/drizzle/migrations/0013_drop_m_number.sql).
 
 This avoids a FERPA-adjacent edge case (UC student records implications) and is stated plainly on `/privacy`. Privacy section lives in `PRIVACY_BODY` in `legal.ts`.
 
 ### CampusLINK is canonical
-The site is **additive**, not the canonical roster. The Treasurer maintains the canonical UCMC roster on CampusLINK per Bylaw §1.3. Stated on [`/about`](../apps/web/src/routes/about.tsx).
+The site is **additive**, not the canonical roster. The Treasurer maintains the canonical UCMC roster on CampusLINK per Bylaw §1.3. Stated on [`/about`](https://github.com/SpencerAWill/ucmc.spencerwill.com/blob/main/apps/ucmc-web/src/routes/about.tsx).
 
 ---
 
@@ -96,28 +106,28 @@ The site is **additive**, not the canonical roster. The Treasurer maintains the 
 ### Self-serve data export
 Promise: members can download a JSON copy of everything we have on them.
 
-**Implementation:** `exportMyDataAction` in [`apps/web/src/features/auth/server/magic-link-actions.server.ts`](../apps/web/src/features/auth/server/magic-link-actions.server.ts), HTTP envelope at [`apps/web/src/routes/api/account.export.ts`](../apps/web/src/routes/api/account.export.ts). Includes user, profile, emergency contacts, role memberships, session metadata, waiver-attestation history. **Excludes** passkey credentials and magic-link token hashes — dumping authenticator material makes account-takeover scenarios worse.
+**Implementation:** `exportMyDataAction` in [`apps/ucmc-web/src/features/auth/server/magic-link-actions.server.ts`](https://github.com/SpencerAWill/ucmc.spencerwill.com/blob/main/apps/ucmc-web/src/features/auth/server/magic-link-actions.server.ts), HTTP envelope at [`apps/ucmc-web/src/routes/api/account.export.ts`](https://github.com/SpencerAWill/ucmc.spencerwill.com/blob/main/apps/ucmc-web/src/routes/api/account.export.ts). Includes user, profile, emergency contacts, role memberships, session metadata, waiver-attestation history. **Excludes** passkey credentials and magic-link token hashes — dumping authenticator material makes account-takeover scenarios worse.
 
 ### Self-serve hard delete
 Promise: members can immediately delete their account; the deletion is irreversible.
 
 **Implementation:** `deleteMyAccountAction` (same module). Cascades through profile/sessions/passkeys/role assignments/emergency contacts/waiver attestations via FK. Avatars in R2 deleted explicitly. Authored announcements remain (anonymized via `createdBy` SET NULL) so the timeline doesn't tear. Self-protection: refuses to delete the only remaining `system_admin` (must promote a successor first).
 
-UI lives on [`/my/account/preferences`](../apps/web/src/routes/my.account.preferences.tsx) — confirmation dialog requires re-typing the email on file.
+UI lives on [`/my/account/preferences`](https://github.com/SpencerAWill/ucmc.spencerwill.com/blob/main/apps/ucmc-web/src/routes/my._tabs.preferences.tsx) — confirmation dialog requires re-typing the email on file.
 
 ### Automated retention
 Promise: rejected registrations purged after 30 days, deactivated accounts after 12 months, revoked waiver attestations after 90 days, orphan R2 objects reconciled daily.
 
-**Implementation:** Cloudflare cron trigger (`0 8 * * *` UTC = 03:00 EST / 04:00 EDT) in [`apps/web/wrangler.jsonc`](../apps/web/wrangler.jsonc) → custom worker entry [`apps/web/src/server-entry.ts`](../apps/web/src/server-entry.ts) → [`apps/web/src/server/cron/retention.server.ts`](../apps/web/src/server/cron/retention.server.ts). The R2 orphan sweep has a 5-minute upload-race age guard so an in-flight avatar upload can't be clipped. Pre-migration NULL timestamps are skipped so historical state isn't auto-purged retroactively.
+**Implementation:** Cloudflare cron trigger (`0 8 * * *` UTC = 03:00 EST / 04:00 EDT) in [`apps/ucmc-web/wrangler.jsonc`](https://github.com/SpencerAWill/ucmc.spencerwill.com/blob/main/apps/ucmc-web/wrangler.jsonc) → custom worker entry [`apps/ucmc-web/src/server-entry.ts`](https://github.com/SpencerAWill/ucmc.spencerwill.com/blob/main/apps/ucmc-web/src/server-entry.ts) → [`apps/ucmc-web/src/server/cron/retention.server.ts`](https://github.com/SpencerAWill/ucmc.spencerwill.com/blob/main/apps/ucmc-web/src/server/cron/retention.server.ts). The R2 orphan sweep has a 5-minute upload-race age guard so an in-flight avatar upload can't be clipped. Pre-migration NULL timestamps are skipped so historical state isn't auto-purged retroactively.
 
 ### Privacy notice
-[`/privacy`](../apps/web/src/routes/privacy.tsx) (body in `PRIVACY_BODY` in `legal.ts`) inventories exactly what's collected, names every processor (Cloudflare, Resend), states what's *not* collected (M-numbers, medical info, payments), lists retention windows that match the cron, documents the deletion path, and lists every cookie set.
+[`/privacy`](https://github.com/SpencerAWill/ucmc.spencerwill.com/blob/main/apps/ucmc-web/src/routes/privacy.tsx) (body in `PRIVACY_BODY` in `legal.ts`) inventories exactly what's collected, names every processor (Cloudflare, Resend), states what's *not* collected (M-numbers, medical info, payments), lists retention windows that match the cron, documents the deletion path, and lists every cookie set.
 
 ---
 
 ## Security headers (defense-in-depth)
 
-[`apps/web/src/server/headers.server.ts`](../apps/web/src/server/headers.server.ts) middleware sets:
+[`apps/ucmc-web/src/server/headers.server.ts`](https://github.com/SpencerAWill/ucmc.spencerwill.com/blob/main/apps/ucmc-web/src/server/headers.server.ts) middleware sets:
 - `Content-Security-Policy` (currently enforced; Turnstile + Cloudflare frame allowed)
 - `Strict-Transport-Security: max-age=31536000; includeSubDomains; preload`
 - `X-Frame-Options: DENY`
@@ -130,23 +140,23 @@ Promise: rejected registrations purged after 30 days, deactivated accounts after
 ## Accessibility (`EIT921`)
 
 ### Static lint gate
-[`apps/web/eslint.config.js`](../apps/web/eslint.config.js) wires `eslint-plugin-jsx-a11y` with a curated rule set at error level (alt-text, label-has-associated-control, no-noninteractive-element-interactions, role-has-required-aria-props, etc.). Curated rather than the plugin's full recommended config so a plugin upgrade can't silently widen the gate.
+[`apps/ucmc-web/eslint.config.js`](https://github.com/SpencerAWill/ucmc.spencerwill.com/blob/main/apps/ucmc-web/eslint.config.js) wires `eslint-plugin-jsx-a11y` with a curated rule set at error level (alt-text, label-has-associated-control, no-noninteractive-element-interactions, role-has-required-aria-props, etc.). Curated rather than the plugin's full recommended config so a plugin upgrade can't silently widen the gate.
 
 ### Runtime gate
-[`apps/web/e2e/a11y.spec.ts`](../apps/web/e2e/a11y.spec.ts) runs axe-core against every public + auth-entry route on every PR via the `a11y` job in [`.github/workflows/ci.yml`](../.github/workflows/ci.yml). Fails on `serious` or `critical` violations under tags `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa`.
+[`apps/ucmc-web/e2e/a11y.spec.ts`](https://github.com/SpencerAWill/ucmc.spencerwill.com/blob/main/apps/ucmc-web/e2e/a11y.spec.ts) runs axe-core against every public + auth-entry route on every PR via the `a11y` job in [`.github/workflows/ci.yml`](https://github.com/SpencerAWill/ucmc.spencerwill.com/blob/main/.github/workflows/ci.yml). Fails on `serious` or `critical` violations under tags `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa`.
 
 ### App-shell affordances
-- Skip link as the first focusable element on every page (`apps/web/src/components/layouts/app-layout.tsx`)
+- Skip link as the first focusable element on every page (`apps/ucmc-web/src/components/layouts/app-layout.tsx`)
 - `<main id="main" tabIndex={-1}>` landmark wrapping route content
 - `<nav aria-label="Primary">` on the app header
-- Form fields wire `aria-describedby` to their description and error nodes via stable IDs (`apps/web/src/lib/form/fields.tsx`)
+- Form fields wire `aria-describedby` to their description and error nodes via stable IDs (`apps/ucmc-web/src/lib/form/fields.tsx`)
 
 ---
 
 ## RBAC + governance (Constitution Art IV / V / VI)
 
 ### Role separation
-`system_admin` is the technical operator role (platform mechanics). Officer roles for **Treasurer**, **President**, and **Advisor** seeded by [`migration 0016_officer_roles_seed.sql`](../apps/web/drizzle/migrations/0016_officer_roles_seed.sql) handle constitutional duties. `system_admin` keeps every permission via the bypass at [`apps/web/src/server/auth/principal.server.ts`](../apps/web/src/server/auth/principal.server.ts), so a single human can hold both technical and officer roles without losing capability.
+`system_admin` is the technical operator role (platform mechanics). Officer roles for **Treasurer**, **President**, and **Advisor** seeded by [`migration 0016_officer_roles_seed.sql`](https://github.com/SpencerAWill/ucmc.spencerwill.com/blob/main/apps/ucmc-web/drizzle/migrations/0016_officer_roles_seed.sql) handle constitutional duties. `system_admin` keeps every permission via the bypass at [`apps/ucmc-web/src/server/auth/principal.server.ts`](https://github.com/SpencerAWill/ucmc.spencerwill.com/blob/main/apps/ucmc-web/src/server/auth/principal.server.ts), so a single human can hold both technical and officer roles without losing capability.
 
 Other elected officer roles in the constitution (Vice President, Secretary, Equipment Officer, Outings Officer) can be created at runtime through `/members/roles` when the website needs to gate something on them — no point seeding empty roles.
 
