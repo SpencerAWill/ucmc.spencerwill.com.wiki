@@ -123,6 +123,24 @@ Promise: rejected registrations purged after 30 days, deactivated accounts after
 ### Privacy notice
 [`/privacy`](https://github.com/SpencerAWill/ucmc.spencerwill.com/blob/main/apps/ucmc-web/src/routes/privacy.tsx) (body in `PRIVACY_BODY` in `legal.ts`) inventories exactly what's collected, names every processor (Cloudflare, Resend), states what's *not* collected (M-numbers, medical info, payments), lists retention windows that match the cron, documents the deletion path, and lists every cookie set.
 
+### Dev email outbox (dev only, never prod)
+Promise: email from the **dev** environment is not sent to anyone. It is held for one day where only the developer can read it, and production has no equivalent. ([ADR 0001](https://github.com/SpencerAWill/ucmc.spencerwill.com/blob/main/docs/adr/0001-dev-email-outbox.md), #297.)
+
+**What it holds:** `email_outbox` stores each message's recipient address, subject and full plain-text body. For a magic link the body **is a working sign-in credential** for up to 15 minutes. It is the only table in the schema that holds correspondence; `email_sends` deliberately carries no recipient.
+
+**Where it can exist:**
+- **Dev only.** [`infra/outbox.ts`](https://github.com/SpencerAWill/ucmc.spencerwill.com/blob/main/infra/outbox.ts) throws if `emailOutbox` is set on the `prod` stack.
+- **Refused without its locks.** The app refuses `EMAIL_OUTBOX` without the Access settings it verifies against ([`email-tier.ts`](https://github.com/SpencerAWill/ucmc.spencerwill.com/blob/main/apps/ucmc-web/src/server/email/email-tier.ts)).
+- **On prod** the table exists, because migrations are shared, and stays empty.
+
+**Who can read it:** `/dev/outbox` sits behind a Cloudflare Access application whose allow list is one address, the developer's. The page also verifies the Access token itself ([`outbox-page.server.ts`](https://github.com/SpencerAWill/ucmc.spencerwill.com/blob/main/apps/ucmc-web/src/server/email/outbox-page.server.ts)): signature, issuer, audience, expiry and an email claim. Service tokens are refused. The Worker answers on its custom domain only (`workers_dev` and `preview_urls` are off), so there's no other route to it. Anyone with D1 read access to the dev database can also read the table: the deploy and infra tokens, and the dashboard.
+
+**Retention:** one day. Rows are pruned on every page read and swept by the daily retention cron ([`outbox.server.ts`](https://github.com/SpencerAWill/ucmc.spencerwill.com/blob/main/apps/ucmc-web/src/server/email/outbox.server.ts), [`retention.server.ts`](https://github.com/SpencerAWill/ucmc.spencerwill.com/blob/main/apps/ucmc-web/src/server/cron/retention.server.ts)).
+
+**Export and delete:** outbox rows are not part of `exportMyDataAction` and are not cascaded by `deleteMyAccountAction`. They're keyed by address, not by user, and exist only on dev, for at most a day. The 1-day window is the bound.
+
+**`/privacy`:** deliberately unchanged. The privacy notice describes the production service, which neither writes nor sends outbox mail; prod's processors (Cloudflare, Resend) are unchanged. **Turning the outbox on for prod would be a compliance change** — privacy notice, export, delete, and this row — not a config flag.
+
 ---
 
 ## Security headers (defense-in-depth)
